@@ -146,6 +146,21 @@ def test_seo_sitemap_and_robots_exclude_drafts(app_and_client):
     assert "application/ld+json" in seo_page.text
 
 
+def test_health_and_readiness_work_without_optional_credentials(app_and_client):
+    _, client, _ = app_and_client
+
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+    assert health.json()["ai_enabled"] is False
+    assert health.json()["payments_enabled"] is False
+
+    ready = client.get("/ready")
+    assert ready.status_code == 200
+    assert ready.json()["status"] == "ready"
+    assert ready.json()["service_role_configured"] is False
+
+
 def test_community_comments_likes_bookmarks_follows_and_analytics(app_and_client, make_jwt):
     _, client, _ = app_and_client
     alice_token = make_jwt(sub="11111111-1111-1111-1111-111111111111")

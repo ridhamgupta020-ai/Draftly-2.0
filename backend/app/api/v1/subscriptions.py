@@ -1,4 +1,4 @@
-"""Provider-independent subscription foundation (strictly no Razorpay)."""
+"""Provider-independent subscription foundation."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 

@@ -36,10 +36,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install -r requirements.txt
+          python-version: "3.12.12"
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
       - run: ruff check app tests
-      - run: pytest -v
+      - name: Run backend tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend
+        run: python -m pytest -v
+      - name: Audit backend dependencies
+        run: python -m pip check
 
   migrations-and-security:
     name: Migration Validation & Secret/Policy Scan
@@ -48,6 +54,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.12.12"
+      - name: Install migration test dependency
+        run: python -m pip install pytest
       - run: python3 scripts/validate_migrations.py
+      - run: python -m pytest -v scripts/tests/test_validate_migrations.py
       - run: python3 scripts/security_scan.py

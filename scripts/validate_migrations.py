@@ -23,9 +23,15 @@ def main() -> int:
             return 1
 
         sql = path.read_text(encoding="utf-8")
-        if re.search(r"\b(razorpay|firebase)\b", sql, re.IGNORECASE):
-            print(f"ERROR: Forbidden reference found in {path.name}")
-            return 1
+        # SQL comments document policy and may mention a forbidden integration.
+        # Validate executable SQL only, while preserving quoted SQL strings.
+        for line_number, line in enumerate(sql.splitlines(), start=1):
+            executable = re.sub(r"--.*$", "", line)
+            match = re.search(r"\b(razorpay|firebase)\b", executable, re.IGNORECASE)
+            if match:
+                rule = "forbidden integration reference (Razorpay/Firebase) in executable SQL"
+                print(f"ERROR: {path.name}:{line_number}: matched rule '{rule}' ({match.group(0)})")
+                return 1
 
         for m in re.finditer(r"CREATE TABLE(?:\s+IF NOT EXISTS)?\s+public\.([a-z0-9_]+)", sql, re.IGNORECASE):
             created_tables.add(m.group(1))
