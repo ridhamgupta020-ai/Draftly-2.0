@@ -50,14 +50,42 @@ def test_executable_migrations_end_with_commit_not_rollback():
     migrations_dir = SCRIPT.parent.parent / "supabase" / "migrations"
     for path in sorted(migrations_dir.glob("*.sql")):
         sql = path.read_text(encoding="utf-8")
-        executable = "\n".join(
-            line for line in sql.splitlines() if not line.lstrip().startswith("--")
-        ).rstrip()
-        if executable.upper().startswith("BEGIN;"):
-            assert executable.upper().endswith("COMMIT;"), (
-                f"{path.name} must commit its executable transaction"
-            )
-            assert not executable.upper().endswith("ROLLBACK;"), (
-                f"{path.name} must not roll back its executable transaction"
-            )
+        assert validator.validate_transaction(path, sql) is None
+
+
+def test_leading_whitespace_does_not_hide_rollback(tmp_path, monkeypatch, capsys):
+    result, output = _run_validator(
+        tmp_path,
+        monkeypatch,
+        " \n\tBEGIN;\nROLLBACK;\n",
+        capsys,
+    )
+
+    assert result == 1
+    assert "executable migration contains ROLLBACK" in output
+
+
+def test_trailing_verification_query_does_not_hide_rollback(tmp_path, monkeypatch, capsys):
+    result, output = _run_validator(
+        tmp_path,
+        monkeypatch,
+        "BEGIN;\nROLLBACK;\nSELECT 1;\n",
+        capsys,
+    )
+
+    assert result == 1
+    assert "executable migration contains ROLLBACK" in output
+
+
+def test_committed_migration_allows_trailing_verification_query(tmp_path, monkeypatch, capsys):
+    result, output = _run_validator(
+        tmp_path,
+        monkeypatch,
+        "BEGIN;\nCREATE TABLE public.example (id integer);\n"
+        "ALTER TABLE public.example ENABLE ROW LEVEL SECURITY;\nCOMMIT;\nSELECT 1;\n",
+        capsys,
+    )
+
+    assert result == 0
+    assert "Validated 1 migration(s)" in output
 

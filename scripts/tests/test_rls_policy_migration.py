@@ -57,6 +57,13 @@ def migrated_database():
         with psycopg.connect(dsn, autocommit=True) as conn:
             conn.execute(_read(BOOTSTRAP), prepare=False)
             conn.execute(_read(INITIAL), prepare=False)
+            extensions = {
+                row[0]
+                for row in conn.execute(
+                    "SELECT extname FROM pg_extension WHERE extname IN ('pgcrypto', 'pg_trgm')"
+                ).fetchall()
+            }
+            assert extensions == {"pgcrypto", "pg_trgm"}
             required_functions = (
                 "public.is_admin_or_mod(uuid)",
                 "public.has_active_entitlement(uuid,text)",

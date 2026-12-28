@@ -1,10 +1,3 @@
--- Draftly 2.0 initial schema: duplicate policy recovery proposal.
--- PREVIEW MODE: ROLLBACK at the end intentionally discards all changes.
--- Review notices, existing policies, migration history and schema differences
--- before changing the final ROLLBACK to COMMIT. Do not execute any portion alone.
--- Existing policies are preserved by name; their definitions are NOT validated.
--- Other original DDL (including function replacements, trigger recreation,
--- RLS enabling and grants) remains unchanged. Review before applying.
 BEGIN;
 
 -- =============================================================================
