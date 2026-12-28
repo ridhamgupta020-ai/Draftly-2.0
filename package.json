@@ -1,0 +1,16 @@
+{
+  "name": "draftly-2.0",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Draftly 2.0 — Modern blogging, digital publishing, and creator platform",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:frontend": "npm --prefix frontend test",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "supabase:login": "supabase login",
+    "supabase:link": "supabase link --project-ref jzkrcbgihfisoscucjqz",
+    "supabase:db:dry-run": "supabase db push --dry-run"
+  },
+  "devDependencies": {}
+}
