@@ -45,3 +45,19 @@ def test_executable_forbidden_reference_reports_file_line_and_rule(tmp_path, mon
     assert "forbidden integration reference" in output
     assert "firebase" in output.lower()
 
+
+def test_executable_migrations_end_with_commit_not_rollback():
+    migrations_dir = SCRIPT.parent.parent / "supabase" / "migrations"
+    for path in sorted(migrations_dir.glob("*.sql")):
+        sql = path.read_text(encoding="utf-8")
+        executable = "\n".join(
+            line for line in sql.splitlines() if not line.lstrip().startswith("--")
+        ).rstrip()
+        if executable.upper().startswith("BEGIN;"):
+            assert executable.upper().endswith("COMMIT;"), (
+                f"{path.name} must commit its executable transaction"
+            )
+            assert not executable.upper().endswith("ROLLBACK;"), (
+                f"{path.name} must not roll back its executable transaction"
+            )
+

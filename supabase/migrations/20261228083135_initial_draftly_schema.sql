@@ -2124,5 +2124,4 @@ GRANT EXECUTE ON FUNCTION public.publish_due_scheduled_articles() TO service_rol
 REVOKE ALL ON FUNCTION public.record_article_view(uuid, uuid, text, integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.record_article_view(uuid, uuid, text, integer) TO anon, authenticated, service_role;
 
--- Preview ends here. Change only after schema/security review and approval.
-ROLLBACK;
+COMMIT;

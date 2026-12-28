@@ -57,7 +57,35 @@ def migrated_database():
         with psycopg.connect(dsn, autocommit=True) as conn:
             conn.execute(_read(BOOTSTRAP), prepare=False)
             conn.execute(_read(INITIAL), prepare=False)
+            required_functions = (
+                "public.is_admin_or_mod(uuid)",
+                "public.has_active_entitlement(uuid,text)",
+                "public.has_role(uuid,public.app_role)",
+                "public.set_updated_at()",
+            )
+            function_rows = conn.execute(
+                "SELECT name, to_regprocedure(name) IS NOT NULL "
+                "FROM unnest(%s::text[]) AS required(name)",
+                (list(required_functions),),
+            ).fetchall()
+            missing_functions = [name for name, exists in function_rows if not exists]
+            assert not missing_functions, (
+                "Initial migration did not commit its required functions: "
+                + ", ".join(missing_functions)
+            )
             conn.execute(_read(STORAGE), prepare=False)
+
+            # Re-run both migrations against the existing schema to catch duplicate
+            # policy/object errors before testing the corrective migration.
+            conn.execute(_read(INITIAL), prepare=False)
+            conn.execute(_read(STORAGE), prepare=False)
+            policy_counts = dict(
+                conn.execute(
+                    "SELECT schemaname, count(*) FROM pg_policies "
+                    "WHERE schemaname IN ('public', 'storage') GROUP BY schemaname"
+                ).fetchall()
+            )
+            assert policy_counts == {"public": 60, "storage": 8}
             conn.execute(
                 "GRANT SELECT ON public.articles, public.subscriptions TO anon, authenticated; "
                 "GRANT SELECT ON storage.objects TO authenticated;"
