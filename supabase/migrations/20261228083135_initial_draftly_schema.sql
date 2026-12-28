@@ -1,3 +1,12 @@
+-- Draftly 2.0 initial schema: duplicate policy recovery proposal.
+-- PREVIEW MODE: ROLLBACK at the end intentionally discards all changes.
+-- Review notices, existing policies, migration history and schema differences
+-- before changing the final ROLLBACK to COMMIT. Do not execute any portion alone.
+-- Existing policies are preserved by name; their definitions are NOT validated.
+-- Other original DDL (including function replacements, trigger recreation,
+-- RLS enabling and grants) remains unchanged. Review before applying.
+BEGIN;
+
 -- =============================================================================
 -- Draftly 2.0 — Initial Normalized PostgreSQL Schema, Triggers, RPCs & RLS
 -- Target: Supabase PostgreSQL 17 (Project ref: jzkrcbgihfisoscucjqz)
@@ -1064,267 +1073,1047 @@ ALTER TABLE public.moderation_actions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- Profiles
-CREATE POLICY profiles_public_read ON public.profiles
-    FOR SELECT USING (true);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'profiles'
+          AND policyname = 'profiles_public_read'
+    ) THEN
+        CREATE POLICY profiles_public_read ON public.profiles
+            FOR SELECT USING (true);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.profiles.profiles_public_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY profiles_owner_update ON public.profiles
-    FOR UPDATE USING (auth.uid() = id)
-    WITH CHECK (auth.uid() = id AND is_suspended = (SELECT p.is_suspended FROM public.profiles p WHERE p.id = auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'profiles'
+          AND policyname = 'profiles_owner_update'
+    ) THEN
+        CREATE POLICY profiles_owner_update ON public.profiles
+            FOR UPDATE USING (auth.uid() = id)
+            WITH CHECK (auth.uid() = id AND is_suspended = (SELECT p.is_suspended FROM public.profiles p WHERE p.id = auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.profiles.profiles_owner_update; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- User Roles (Never allow self-assignment of elevated roles)
-CREATE POLICY user_roles_self_or_admin_read ON public.user_roles
-    FOR SELECT USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'user_roles'
+          AND policyname = 'user_roles_self_or_admin_read'
+    ) THEN
+        CREATE POLICY user_roles_self_or_admin_read ON public.user_roles
+            FOR SELECT USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.user_roles.user_roles_self_or_admin_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY user_roles_admin_manage ON public.user_roles
-    FOR ALL USING (public.has_role(auth.uid(), 'admin'))
-    WITH CHECK (public.has_role(auth.uid(), 'admin'));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'user_roles'
+          AND policyname = 'user_roles_admin_manage'
+    ) THEN
+        CREATE POLICY user_roles_admin_manage ON public.user_roles
+            FOR ALL USING (public.has_role(auth.uid(), 'admin'))
+            WITH CHECK (public.has_role(auth.uid(), 'admin'));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.user_roles.user_roles_admin_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- User Settings (Private)
-CREATE POLICY user_settings_owner_all ON public.user_settings
-    FOR ALL USING (auth.uid() = user_id)
-    WITH CHECK (auth.uid() = user_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'user_settings'
+          AND policyname = 'user_settings_owner_all'
+    ) THEN
+        CREATE POLICY user_settings_owner_all ON public.user_settings
+            FOR ALL USING (auth.uid() = user_id)
+            WITH CHECK (auth.uid() = user_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.user_settings.user_settings_owner_all; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Categories & Tags
-CREATE POLICY categories_public_read ON public.categories FOR SELECT USING (true);
-CREATE POLICY categories_admin_write ON public.categories
-    FOR ALL USING (public.has_role(auth.uid(), 'admin'))
-    WITH CHECK (public.has_role(auth.uid(), 'admin'));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'categories'
+          AND policyname = 'categories_public_read'
+    ) THEN
+        CREATE POLICY categories_public_read ON public.categories FOR SELECT USING (true);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.categories.categories_public_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'categories'
+          AND policyname = 'categories_admin_write'
+    ) THEN
+        CREATE POLICY categories_admin_write ON public.categories
+            FOR ALL USING (public.has_role(auth.uid(), 'admin'))
+            WITH CHECK (public.has_role(auth.uid(), 'admin'));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.categories.categories_admin_write; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY tags_public_read ON public.tags FOR SELECT USING (true);
-CREATE POLICY tags_authenticated_insert ON public.tags
-    FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'tags'
+          AND policyname = 'tags_public_read'
+    ) THEN
+        CREATE POLICY tags_public_read ON public.tags FOR SELECT USING (true);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.tags.tags_public_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'tags'
+          AND policyname = 'tags_authenticated_insert'
+    ) THEN
+        CREATE POLICY tags_authenticated_insert ON public.tags
+            FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.tags.tags_authenticated_insert; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Articles (Scheduled & draft articles NEVER visible publicly before published_at)
-CREATE POLICY articles_public_or_owner_read ON public.articles
-    FOR SELECT USING (
-        (
-            status = 'published'
-            AND (published_at IS NULL OR published_at <= timezone('utc', now()))
-        )
-        OR author_id = auth.uid()
-        OR public.is_admin_or_mod(auth.uid())
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'articles'
+          AND policyname = 'articles_public_or_owner_read'
+    ) THEN
+        CREATE POLICY articles_public_or_owner_read ON public.articles
+            FOR SELECT USING (
+                (
+                    status = 'published'
+                    AND (published_at IS NULL OR published_at <= timezone('utc', now()))
+                )
+                OR author_id = auth.uid()
+                OR public.is_admin_or_mod(auth.uid())
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.articles.articles_public_or_owner_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY articles_author_insert ON public.articles
-    FOR INSERT WITH CHECK (auth.uid() = author_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'articles'
+          AND policyname = 'articles_author_insert'
+    ) THEN
+        CREATE POLICY articles_author_insert ON public.articles
+            FOR INSERT WITH CHECK (auth.uid() = author_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.articles.articles_author_insert; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY articles_author_or_mod_update ON public.articles
-    FOR UPDATE USING (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()))
-    WITH CHECK (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'articles'
+          AND policyname = 'articles_author_or_mod_update'
+    ) THEN
+        CREATE POLICY articles_author_or_mod_update ON public.articles
+            FOR UPDATE USING (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()))
+            WITH CHECK (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.articles.articles_author_or_mod_update; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY articles_author_or_admin_delete ON public.articles
-    FOR DELETE USING (auth.uid() = author_id OR public.has_role(auth.uid(), 'admin'));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'articles'
+          AND policyname = 'articles_author_or_admin_delete'
+    ) THEN
+        CREATE POLICY articles_author_or_admin_delete ON public.articles
+            FOR DELETE USING (auth.uid() = author_id OR public.has_role(auth.uid(), 'admin'));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.articles.articles_author_or_admin_delete; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Article Versions (Private to author and moderators/admins)
-CREATE POLICY article_versions_owner_read ON public.article_versions
-    FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.articles a
-            WHERE a.id = article_id AND (a.author_id = auth.uid() OR public.is_admin_or_mod(auth.uid()))
-        )
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'article_versions'
+          AND policyname = 'article_versions_owner_read'
+    ) THEN
+        CREATE POLICY article_versions_owner_read ON public.article_versions
+            FOR SELECT USING (
+                EXISTS (
+                    SELECT 1 FROM public.articles a
+                    WHERE a.id = article_id AND (a.author_id = auth.uid() OR public.is_admin_or_mod(auth.uid()))
+                )
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.article_versions.article_versions_owner_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY article_versions_owner_insert ON public.article_versions
-    FOR INSERT WITH CHECK (
-        auth.uid() = editor_id AND EXISTS (
-            SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid()
-        )
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'article_versions'
+          AND policyname = 'article_versions_owner_insert'
+    ) THEN
+        CREATE POLICY article_versions_owner_insert ON public.article_versions
+            FOR INSERT WITH CHECK (
+                auth.uid() = editor_id AND EXISTS (
+                    SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid()
+                )
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.article_versions.article_versions_owner_insert; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Article Tags
-CREATE POLICY article_tags_read ON public.article_tags
-    FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.articles a
-            WHERE a.id = article_id
-              AND ((a.status = 'published' AND (a.published_at IS NULL OR a.published_at <= timezone('utc', now()))) OR a.author_id = auth.uid())
-        )
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'article_tags'
+          AND policyname = 'article_tags_read'
+    ) THEN
+        CREATE POLICY article_tags_read ON public.article_tags
+            FOR SELECT USING (
+                EXISTS (
+                    SELECT 1 FROM public.articles a
+                    WHERE a.id = article_id
+                      AND ((a.status = 'published' AND (a.published_at IS NULL OR a.published_at <= timezone('utc', now()))) OR a.author_id = auth.uid())
+                )
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.article_tags.article_tags_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY article_tags_author_manage ON public.article_tags
-    FOR ALL USING (
-        EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid())
-    )
-    WITH CHECK (
-        EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid())
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'article_tags'
+          AND policyname = 'article_tags_author_manage'
+    ) THEN
+        CREATE POLICY article_tags_author_manage ON public.article_tags
+            FOR ALL USING (
+                EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid())
+            )
+            WITH CHECK (
+                EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid())
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.article_tags.article_tags_author_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Comments
-CREATE POLICY comments_public_read ON public.comments
-    FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM public.articles a
-            WHERE a.id = article_id
-              AND ((a.status = 'published' AND (a.published_at IS NULL OR a.published_at <= timezone('utc', now()))) OR a.author_id = auth.uid())
-        )
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'comments'
+          AND policyname = 'comments_public_read'
+    ) THEN
+        CREATE POLICY comments_public_read ON public.comments
+            FOR SELECT USING (
+                EXISTS (
+                    SELECT 1 FROM public.articles a
+                    WHERE a.id = article_id
+                      AND ((a.status = 'published' AND (a.published_at IS NULL OR a.published_at <= timezone('utc', now()))) OR a.author_id = auth.uid())
+                )
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.comments.comments_public_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY comments_author_insert ON public.comments
-    FOR INSERT WITH CHECK (auth.uid() = author_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'comments'
+          AND policyname = 'comments_author_insert'
+    ) THEN
+        CREATE POLICY comments_author_insert ON public.comments
+            FOR INSERT WITH CHECK (auth.uid() = author_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.comments.comments_author_insert; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY comments_author_or_mod_update ON public.comments
-    FOR UPDATE USING (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()))
-    WITH CHECK (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'comments'
+          AND policyname = 'comments_author_or_mod_update'
+    ) THEN
+        CREATE POLICY comments_author_or_mod_update ON public.comments
+            FOR UPDATE USING (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()))
+            WITH CHECK (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.comments.comments_author_or_mod_update; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY comments_author_or_mod_delete ON public.comments
-    FOR DELETE USING (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'comments'
+          AND policyname = 'comments_author_or_mod_delete'
+    ) THEN
+        CREATE POLICY comments_author_or_mod_delete ON public.comments
+            FOR DELETE USING (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.comments.comments_author_or_mod_delete; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Likes
-CREATE POLICY likes_public_read ON public.likes FOR SELECT USING (true);
-CREATE POLICY likes_owner_manage ON public.likes
-    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'likes'
+          AND policyname = 'likes_public_read'
+    ) THEN
+        CREATE POLICY likes_public_read ON public.likes FOR SELECT USING (true);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.likes.likes_public_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'likes'
+          AND policyname = 'likes_owner_manage'
+    ) THEN
+        CREATE POLICY likes_owner_manage ON public.likes
+            FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.likes.likes_owner_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Bookmarks (Strictly Private)
-CREATE POLICY bookmarks_owner_all ON public.bookmarks
-    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'bookmarks'
+          AND policyname = 'bookmarks_owner_all'
+    ) THEN
+        CREATE POLICY bookmarks_owner_all ON public.bookmarks
+            FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.bookmarks.bookmarks_owner_all; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Follows
-CREATE POLICY follows_public_read ON public.follows FOR SELECT USING (true);
-CREATE POLICY follows_owner_manage ON public.follows
-    FOR ALL USING (auth.uid() = follower_id) WITH CHECK (auth.uid() = follower_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'follows'
+          AND policyname = 'follows_public_read'
+    ) THEN
+        CREATE POLICY follows_public_read ON public.follows FOR SELECT USING (true);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.follows.follows_public_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'follows'
+          AND policyname = 'follows_owner_manage'
+    ) THEN
+        CREATE POLICY follows_owner_manage ON public.follows
+            FOR ALL USING (auth.uid() = follower_id) WITH CHECK (auth.uid() = follower_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.follows.follows_owner_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Blocked Users (Strictly Private)
-CREATE POLICY blocked_users_owner_all ON public.blocked_users
-    FOR ALL USING (auth.uid() = blocker_id) WITH CHECK (auth.uid() = blocker_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'blocked_users'
+          AND policyname = 'blocked_users_owner_all'
+    ) THEN
+        CREATE POLICY blocked_users_owner_all ON public.blocked_users
+            FOR ALL USING (auth.uid() = blocker_id) WITH CHECK (auth.uid() = blocker_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.blocked_users.blocked_users_owner_all; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Article Views (Author sees aggregate/own article views; moderators/admins see all)
-CREATE POLICY article_views_author_read ON public.article_views
-    FOR SELECT USING (
-        viewer_id = auth.uid()
-        OR EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid())
-        OR public.is_admin_or_mod(auth.uid())
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'article_views'
+          AND policyname = 'article_views_author_read'
+    ) THEN
+        CREATE POLICY article_views_author_read ON public.article_views
+            FOR SELECT USING (
+                viewer_id = auth.uid()
+                OR EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid())
+                OR public.is_admin_or_mod(auth.uid())
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.article_views.article_views_author_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Reading History (Strictly Private)
-CREATE POLICY reading_history_owner_all ON public.reading_history
-    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'reading_history'
+          AND policyname = 'reading_history_owner_all'
+    ) THEN
+        CREATE POLICY reading_history_owner_all ON public.reading_history
+            FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.reading_history.reading_history_owner_all; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Publications
-CREATE POLICY publications_public_read ON public.publications
-    FOR SELECT USING (is_active = true OR owner_id = auth.uid() OR public.is_admin_or_mod(auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publications'
+          AND policyname = 'publications_public_read'
+    ) THEN
+        CREATE POLICY publications_public_read ON public.publications
+            FOR SELECT USING (is_active = true OR owner_id = auth.uid() OR public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publications.publications_public_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY publications_owner_insert ON public.publications
-    FOR INSERT WITH CHECK (auth.uid() = owner_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publications'
+          AND policyname = 'publications_owner_insert'
+    ) THEN
+        CREATE POLICY publications_owner_insert ON public.publications
+            FOR INSERT WITH CHECK (auth.uid() = owner_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publications.publications_owner_insert; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY publications_owner_or_editor_update ON public.publications
-    FOR UPDATE USING (
-        auth.uid() = owner_id
-        OR public.is_publication_member(id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
-    )
-    WITH CHECK (
-        auth.uid() = owner_id
-        OR public.is_publication_member(id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publications'
+          AND policyname = 'publications_owner_or_editor_update'
+    ) THEN
+        CREATE POLICY publications_owner_or_editor_update ON public.publications
+            FOR UPDATE USING (
+                auth.uid() = owner_id
+                OR public.is_publication_member(id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
+            )
+            WITH CHECK (
+                auth.uid() = owner_id
+                OR public.is_publication_member(id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publications.publications_owner_or_editor_update; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY publication_members_read ON public.publication_members
-    FOR SELECT USING (
-        user_id = auth.uid()
-        OR EXISTS (SELECT 1 FROM public.publications p WHERE p.id = publication_id AND p.owner_id = auth.uid())
-        OR public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publication_members'
+          AND policyname = 'publication_members_read'
+    ) THEN
+        CREATE POLICY publication_members_read ON public.publication_members
+            FOR SELECT USING (
+                user_id = auth.uid()
+                OR EXISTS (SELECT 1 FROM public.publications p WHERE p.id = publication_id AND p.owner_id = auth.uid())
+                OR public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publication_members.publication_members_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY publication_members_manage ON public.publication_members
-    FOR ALL USING (
-        EXISTS (SELECT 1 FROM public.publications p WHERE p.id = publication_id AND p.owner_id = auth.uid())
-        OR public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
-    )
-    WITH CHECK (
-        EXISTS (SELECT 1 FROM public.publications p WHERE p.id = publication_id AND p.owner_id = auth.uid())
-        OR public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publication_members'
+          AND policyname = 'publication_members_manage'
+    ) THEN
+        CREATE POLICY publication_members_manage ON public.publication_members
+            FOR ALL USING (
+                EXISTS (SELECT 1 FROM public.publications p WHERE p.id = publication_id AND p.owner_id = auth.uid())
+                OR public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
+            )
+            WITH CHECK (
+                EXISTS (SELECT 1 FROM public.publications p WHERE p.id = publication_id AND p.owner_id = auth.uid())
+                OR public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publication_members.publication_members_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY publication_articles_read ON public.publication_articles
-    FOR SELECT USING (
-        status = 'approved'
-        OR submitted_by = auth.uid()
-        OR public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publication_articles'
+          AND policyname = 'publication_articles_read'
+    ) THEN
+        CREATE POLICY publication_articles_read ON public.publication_articles
+            FOR SELECT USING (
+                status = 'approved'
+                OR submitted_by = auth.uid()
+                OR public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publication_articles.publication_articles_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY publication_articles_submit ON public.publication_articles
-    FOR INSERT WITH CHECK (
-        submitted_by = auth.uid()
-        AND EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid())
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publication_articles'
+          AND policyname = 'publication_articles_submit'
+    ) THEN
+        CREATE POLICY publication_articles_submit ON public.publication_articles
+            FOR INSERT WITH CHECK (
+                submitted_by = auth.uid()
+                AND EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.author_id = auth.uid())
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publication_articles.publication_articles_submit; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY publication_articles_review ON public.publication_articles
-    FOR UPDATE USING (
-        public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
-    )
-    WITH CHECK (
-        public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publication_articles'
+          AND policyname = 'publication_articles_review'
+    ) THEN
+        CREATE POLICY publication_articles_review ON public.publication_articles
+            FOR UPDATE USING (
+                public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
+            )
+            WITH CHECK (
+                public.is_publication_member(publication_id, auth.uid(), ARRAY['owner', 'editor']::public.publication_role[])
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publication_articles.publication_articles_review; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY publication_followers_read ON public.publication_followers FOR SELECT USING (true);
-CREATE POLICY publication_followers_owner_manage ON public.publication_followers
-    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publication_followers'
+          AND policyname = 'publication_followers_read'
+    ) THEN
+        CREATE POLICY publication_followers_read ON public.publication_followers FOR SELECT USING (true);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publication_followers.publication_followers_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'publication_followers'
+          AND policyname = 'publication_followers_owner_manage'
+    ) THEN
+        CREATE POLICY publication_followers_owner_manage ON public.publication_followers
+            FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.publication_followers.publication_followers_owner_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Subscriptions (Users read own; writes strictly restricted to server/admin)
-CREATE POLICY subscription_plans_public_read ON public.subscription_plans FOR SELECT USING (is_active = true);
-CREATE POLICY subscriptions_owner_read ON public.subscriptions
-    FOR SELECT USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
-CREATE POLICY subscription_entitlements_owner_read ON public.subscription_entitlements
-    FOR SELECT USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'subscription_plans'
+          AND policyname = 'subscription_plans_public_read'
+    ) THEN
+        CREATE POLICY subscription_plans_public_read ON public.subscription_plans FOR SELECT USING (is_active = true);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.subscription_plans.subscription_plans_public_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'subscriptions'
+          AND policyname = 'subscriptions_owner_read'
+    ) THEN
+        CREATE POLICY subscriptions_owner_read ON public.subscriptions
+            FOR SELECT USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.subscriptions.subscriptions_owner_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'subscription_entitlements'
+          AND policyname = 'subscription_entitlements_owner_read'
+    ) THEN
+        CREATE POLICY subscription_entitlements_owner_read ON public.subscription_entitlements
+            FOR SELECT USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.subscription_entitlements.subscription_entitlements_owner_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Videos
-CREATE POLICY videos_public_or_creator_read ON public.videos
-    FOR SELECT USING (status = 'published' OR creator_id = auth.uid() OR public.is_admin_or_mod(auth.uid()));
-CREATE POLICY videos_creator_manage ON public.videos
-    FOR ALL USING (creator_id = auth.uid() OR public.is_admin_or_mod(auth.uid()))
-    WITH CHECK (creator_id = auth.uid() OR public.is_admin_or_mod(auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'videos'
+          AND policyname = 'videos_public_or_creator_read'
+    ) THEN
+        CREATE POLICY videos_public_or_creator_read ON public.videos
+            FOR SELECT USING (status = 'published' OR creator_id = auth.uid() OR public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.videos.videos_public_or_creator_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'videos'
+          AND policyname = 'videos_creator_manage'
+    ) THEN
+        CREATE POLICY videos_creator_manage ON public.videos
+            FOR ALL USING (creator_id = auth.uid() OR public.is_admin_or_mod(auth.uid()))
+            WITH CHECK (creator_id = auth.uid() OR public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.videos.videos_creator_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY video_assets_read ON public.video_assets
-    FOR SELECT USING (
-        owner_id = auth.uid()
-        OR EXISTS (SELECT 1 FROM public.videos v WHERE v.id = video_id AND v.status = 'published')
-        OR public.is_admin_or_mod(auth.uid())
-    );
-CREATE POLICY video_assets_owner_manage ON public.video_assets
-    FOR ALL USING (owner_id = auth.uid()) WITH CHECK (owner_id = auth.uid());
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'video_assets'
+          AND policyname = 'video_assets_read'
+    ) THEN
+        CREATE POLICY video_assets_read ON public.video_assets
+            FOR SELECT USING (
+                owner_id = auth.uid()
+                OR EXISTS (SELECT 1 FROM public.videos v WHERE v.id = video_id AND v.status = 'published')
+                OR public.is_admin_or_mod(auth.uid())
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.video_assets.video_assets_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'video_assets'
+          AND policyname = 'video_assets_owner_manage'
+    ) THEN
+        CREATE POLICY video_assets_owner_manage ON public.video_assets
+            FOR ALL USING (owner_id = auth.uid()) WITH CHECK (owner_id = auth.uid());
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.video_assets.video_assets_owner_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY video_views_creator_read ON public.video_views
-    FOR SELECT USING (
-        viewer_id = auth.uid()
-        OR EXISTS (SELECT 1 FROM public.videos v WHERE v.id = video_id AND v.creator_id = auth.uid())
-    );
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'video_views'
+          AND policyname = 'video_views_creator_read'
+    ) THEN
+        CREATE POLICY video_views_creator_read ON public.video_views
+            FOR SELECT USING (
+                viewer_id = auth.uid()
+                OR EXISTS (SELECT 1 FROM public.videos v WHERE v.id = video_id AND v.creator_id = auth.uid())
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.video_views.video_views_creator_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY video_comments_read ON public.video_comments
-    FOR SELECT USING (
-        EXISTS (SELECT 1 FROM public.videos v WHERE v.id = video_id AND (v.status = 'published' OR v.creator_id = auth.uid()))
-    );
-CREATE POLICY video_comments_owner_insert ON public.video_comments
-    FOR INSERT WITH CHECK (auth.uid() = author_id);
-CREATE POLICY video_comments_owner_delete ON public.video_comments
-    FOR DELETE USING (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'video_comments'
+          AND policyname = 'video_comments_read'
+    ) THEN
+        CREATE POLICY video_comments_read ON public.video_comments
+            FOR SELECT USING (
+                EXISTS (SELECT 1 FROM public.videos v WHERE v.id = video_id AND (v.status = 'published' OR v.creator_id = auth.uid()))
+            );
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.video_comments.video_comments_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'video_comments'
+          AND policyname = 'video_comments_owner_insert'
+    ) THEN
+        CREATE POLICY video_comments_owner_insert ON public.video_comments
+            FOR INSERT WITH CHECK (auth.uid() = author_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.video_comments.video_comments_owner_insert; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'video_comments'
+          AND policyname = 'video_comments_owner_delete'
+    ) THEN
+        CREATE POLICY video_comments_owner_delete ON public.video_comments
+            FOR DELETE USING (auth.uid() = author_id OR public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.video_comments.video_comments_owner_delete; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY video_likes_read ON public.video_likes FOR SELECT USING (true);
-CREATE POLICY video_likes_owner_manage ON public.video_likes
-    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'video_likes'
+          AND policyname = 'video_likes_read'
+    ) THEN
+        CREATE POLICY video_likes_read ON public.video_likes FOR SELECT USING (true);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.video_likes.video_likes_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'video_likes'
+          AND policyname = 'video_likes_owner_manage'
+    ) THEN
+        CREATE POLICY video_likes_owner_manage ON public.video_likes
+            FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.video_likes.video_likes_owner_manage; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Notifications (Strictly Private)
-CREATE POLICY notifications_owner_read_update ON public.notifications
-    FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY notifications_owner_mark_read ON public.notifications
-    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'notifications'
+          AND policyname = 'notifications_owner_read_update'
+    ) THEN
+        CREATE POLICY notifications_owner_read_update ON public.notifications
+            FOR SELECT USING (auth.uid() = user_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.notifications.notifications_owner_read_update; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'notifications'
+          AND policyname = 'notifications_owner_mark_read'
+    ) THEN
+        CREATE POLICY notifications_owner_mark_read ON public.notifications
+            FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.notifications.notifications_owner_mark_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- AI Usage (Owner read; server inserts)
-CREATE POLICY ai_usage_owner_read ON public.ai_usage
-    FOR SELECT USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'ai_usage'
+          AND policyname = 'ai_usage_owner_read'
+    ) THEN
+        CREATE POLICY ai_usage_owner_read ON public.ai_usage
+            FOR SELECT USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.ai_usage.ai_usage_owner_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- Content Reports & Moderation
-CREATE POLICY content_reports_reporter_or_mod_read ON public.content_reports
-    FOR SELECT USING (auth.uid() = reporter_id OR public.is_admin_or_mod(auth.uid()));
-CREATE POLICY content_reports_auth_insert ON public.content_reports
-    FOR INSERT WITH CHECK (auth.uid() = reporter_id);
-CREATE POLICY content_reports_mod_update ON public.content_reports
-    FOR UPDATE USING (public.is_admin_or_mod(auth.uid()))
-    WITH CHECK (public.is_admin_or_mod(auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'content_reports'
+          AND policyname = 'content_reports_reporter_or_mod_read'
+    ) THEN
+        CREATE POLICY content_reports_reporter_or_mod_read ON public.content_reports
+            FOR SELECT USING (auth.uid() = reporter_id OR public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.content_reports.content_reports_reporter_or_mod_read; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'content_reports'
+          AND policyname = 'content_reports_auth_insert'
+    ) THEN
+        CREATE POLICY content_reports_auth_insert ON public.content_reports
+            FOR INSERT WITH CHECK (auth.uid() = reporter_id);
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.content_reports.content_reports_auth_insert; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'content_reports'
+          AND policyname = 'content_reports_mod_update'
+    ) THEN
+        CREATE POLICY content_reports_mod_update ON public.content_reports
+            FOR UPDATE USING (public.is_admin_or_mod(auth.uid()))
+            WITH CHECK (public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.content_reports.content_reports_mod_update; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY moderation_actions_mod_only ON public.moderation_actions
-    FOR ALL USING (public.is_admin_or_mod(auth.uid()))
-    WITH CHECK (public.is_admin_or_mod(auth.uid()));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'moderation_actions'
+          AND policyname = 'moderation_actions_mod_only'
+    ) THEN
+        CREATE POLICY moderation_actions_mod_only ON public.moderation_actions
+            FOR ALL USING (public.is_admin_or_mod(auth.uid()))
+            WITH CHECK (public.is_admin_or_mod(auth.uid()));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.moderation_actions.moderation_actions_mod_only; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
-CREATE POLICY audit_logs_admin_only ON public.audit_logs
-    FOR SELECT USING (public.has_role(auth.uid(), 'admin'));
+DO $draftly_policy$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'audit_logs'
+          AND policyname = 'audit_logs_admin_only'
+    ) THEN
+        CREATE POLICY audit_logs_admin_only ON public.audit_logs
+            FOR SELECT USING (public.has_role(auth.uid(), 'admin'));
+    ELSE
+        RAISE NOTICE 'Preserved existing policy public.audit_logs.audit_logs_admin_only; verify its definition separately';
+    END IF;
+END;
+$draftly_policy$;
 
 -- -----------------------------------------------------------------------------
 -- 16. Least-Privilege Function & Table Grants
@@ -1334,3 +2123,6 @@ GRANT EXECUTE ON FUNCTION public.publish_due_scheduled_articles() TO service_rol
 
 REVOKE ALL ON FUNCTION public.record_article_view(uuid, uuid, text, integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.record_article_view(uuid, uuid, text, integer) TO anon, authenticated, service_role;
+
+-- Preview ends here. Change only after schema/security review and approval.
+ROLLBACK;
