@@ -13,14 +13,63 @@ function wireLinks(root, navigate) {
   });
 }
 
-async function startGoogleOAuth() {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${window.location.origin}/auth/callback`,
-    },
-  });
-  if (error) showToast(error.message, "error");
+function loadingMarkup(message) {
+  return `
+    <section class="auth-status container page-section" role="status" aria-live="polite">
+      <div class="card auth-status-card stack">
+        <span class="auth-spinner" aria-hidden="true"></span>
+        <p class="auth-brand">Draftly</p>
+        <h1>Signing you in</h1>
+        <p class="muted">${escapeHtml(message)}</p>
+      </div>
+    </section>
+  `;
+}
+
+function renderAuthFailure(root, { message, retryLabel = "Try again", retry }) {
+  updatePageMeta({ title: "Sign-in issue", canonicalPath: "/auth/callback" });
+  root.innerHTML = `
+    <section class="auth-status container page-section" aria-labelledby="auth-error-title">
+      <div class="card auth-status-card stack">
+        <p class="auth-brand">Draftly</p>
+        <h1 id="auth-error-title">We couldn't finish signing you in</h1>
+        <p class="muted" role="alert">${escapeHtml(message)}</p>
+        <button class="btn btn-primary" id="auth-retry-btn" type="button">${escapeHtml(retryLabel)}</button>
+        <a class="muted" href="/login" data-link>Return to sign in</a>
+      </div>
+    </section>
+  `;
+  wireLinks(root, retry.navigate);
+  root.querySelector("#auth-retry-btn")?.addEventListener("click", retry.run, { once: true });
+}
+
+async function startGoogleOAuth(root, ctx, button) {
+  button.disabled = true;
+  root.innerHTML = loadingMarkup("Opening Google's secure sign-in page. This usually takes a few seconds.");
+  try {
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error) throw error;
+    if (!data?.url) throw new Error("Google sign-in did not return an authorization link.");
+    window.location.assign(data.url);
+  } catch (error) {
+    renderAuthFailure(root, {
+      message: error?.message || "Google sign-in is unavailable right now. Please try again.",
+      retryLabel: "Retry Google sign-in",
+      retry: {
+        navigate: ctx.navigate,
+        run: () => {
+          ctx.navigate("/login");
+        },
+      },
+    });
+  }
 }
 
 export function renderLoginPage(root, ctx) {
@@ -51,7 +100,9 @@ export function renderLoginPage(root, ctx) {
     </div>
   `;
   wireLinks(root, ctx.navigate);
-  root.querySelector("#google-oauth-btn").addEventListener("click", startGoogleOAuth);
+  root.querySelector("#google-oauth-btn").addEventListener("click", (event) => {
+    void startGoogleOAuth(root, ctx, event.currentTarget);
+  });
   root.querySelector("#login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = root.querySelector("#login-submit-btn");
@@ -59,13 +110,21 @@ export function renderLoginPage(root, ctx) {
     btn.textContent = "Signing in...";
     const email = root.querySelector("#login-email").value.trim();
     const password = root.querySelector("#login-password").value;
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    btn.disabled = false;
-    btn.textContent = "Sign in";
-    if (error) return showToast(error.message, "error");
-    await ctx.refreshAuth();
-    showToast("Signed in successfully", "success");
-    ctx.navigate(store.profile?.is_onboarded ? "/feed" : "/onboarding");
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return showToast(error.message, "error");
+      const authState = await ctx.refreshAuth();
+      if (authState?.backendUnavailable) {
+        return showToast("Signed in, but Draftly's service is unavailable. Please retry in a moment.", "error");
+      }
+      showToast("Signed in successfully", "success");
+      ctx.navigate(store.profile?.is_onboarded ? "/feed" : "/onboarding");
+    } catch (error) {
+      showToast(error?.message || "Sign-in failed. Please try again.", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sign in";
+    }
   });
 }
 
@@ -100,7 +159,9 @@ export function renderRegisterPage(root, ctx) {
     </div>
   `;
   wireLinks(root, ctx.navigate);
-  root.querySelector("#google-oauth-btn").addEventListener("click", startGoogleOAuth);
+  root.querySelector("#google-oauth-btn").addEventListener("click", (event) => {
+    void startGoogleOAuth(root, ctx, event.currentTarget);
+  });
   root.querySelector("#register-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = root.querySelector("#reg-submit-btn");
@@ -200,31 +261,72 @@ export function renderResetPasswordPage(root, ctx) {
 }
 
 export async function renderOAuthCallbackPage(root, ctx) {
-  updatePageMeta({ title: "Signing in...", canonicalPath: "/auth/callback" });
-  root.innerHTML = `
-    <div class="container page-section" style="max-width:28rem;">
-      <div class="card stack">
-        <h1 style="margin:0;">Completing sign-in</h1>
-        <p class="muted">Verifying your PKCE session with Supabase Auth...</p>
-      </div>
-    </div>
-  `;
+  updatePageMeta({ title: "Signing in…", canonicalPath: "/auth/callback" });
+  root.innerHTML = loadingMarkup("Verifying your secure Google sign-in with Supabase.");
+  const params = new URLSearchParams(window.location.search);
+  const oauthError = params.get("error_description") || params.get("error");
+  if (oauthError) {
+    renderAuthFailure(root, {
+      message: oauthError,
+      retryLabel: "Try Google sign-in again",
+      retry: { navigate: ctx.navigate, run: () => ctx.navigate("/login") },
+    });
+    return;
+  }
+
   try {
-    const urlParams = new URLSearchParams(window.location.search);
-    const code = urlParams.get("code");
-    if (code) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) throw error;
-    }
-    await ctx.refreshAuth();
-    if (!store.user) {
-      ctx.navigate("/login");
+    // detectSessionInUrl is enabled in supabase.js. getSession waits for the SDK's
+    // one-time PKCE exchange; do not exchange the callback code a second time here.
+    const authState = await ctx.refreshAuth();
+    if (authState?.backendUnavailable) {
+      renderAuthFailure(root, {
+        message: "Your Google session is secure, but Draftly's API is temporarily unavailable. Retry to finish loading your profile.",
+        retryLabel: "Retry profile loading",
+        retry: {
+          navigate: ctx.navigate,
+          run: async (event) => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            button.textContent = "Retrying…";
+            const retryState = await ctx.refreshAuth();
+            if (!retryState?.backendUnavailable && retryState?.user) {
+              ctx.navigate(retryState.profile?.is_onboarded ? "/feed" : "/onboarding");
+            } else {
+              renderAuthFailure(root, {
+                message: "Draftly still can't reach its API. Your session is saved; please try again shortly.",
+                retryLabel: "Retry profile loading",
+                retry: {
+                  navigate: ctx.navigate,
+                  run: (retryEvent) => {
+                    retryEvent.currentTarget.disabled = false;
+                    void renderOAuthCallbackPage(root, ctx);
+                  },
+                },
+              });
+            }
+          },
+        },
+      });
       return;
     }
-    ctx.navigate(store.profile?.is_onboarded ? "/feed" : "/onboarding");
-  } catch (err) {
-    showToast(err.message || "OAuth sign-in failed", "error");
-    ctx.navigate("/login");
+    if (!authState?.user) {
+      const hasCode = params.has("code");
+      renderAuthFailure(root, {
+        message: hasCode
+          ? "This Google sign-in link is invalid or expired. Start a new sign-in to continue."
+          : "The sign-in link is missing or expired. Start a new Google sign-in to continue.",
+        retryLabel: "Try Google sign-in again",
+        retry: { navigate: ctx.navigate, run: () => ctx.navigate("/login") },
+      });
+      return;
+    }
+    ctx.navigate(authState.profile?.is_onboarded ? "/feed" : "/onboarding");
+  } catch (error) {
+    renderAuthFailure(root, {
+      message: error?.message || "Google sign-in failed. The link may be expired; please try again.",
+      retryLabel: "Try Google sign-in again",
+      retry: { navigate: ctx.navigate, run: () => ctx.navigate("/login") },
+    });
   }
 }
 
