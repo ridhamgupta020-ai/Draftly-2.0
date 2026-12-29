@@ -24,6 +24,57 @@
   padding: var(--space-6) 0;
 }
 
+.auth-status {
+  min-height: min(58vh, 38rem);
+  display: grid;
+  place-items: center;
+}
+
+.auth-status-card {
+  width: min(100%, 30rem);
+  align-items: center;
+  text-align: center;
+  padding: clamp(1.4rem, 5vw, 2.5rem);
+}
+
+.auth-brand {
+  margin: 0;
+  color: var(--brand-lemon);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.auth-spinner {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--brand-lemon);
+  border-radius: 50%;
+  animation: auth-spin 0.8s linear infinite;
+}
+
+.auth-retry-row {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 600px) {
+  .auth-status {
+    min-height: 48vh;
+    padding-inline: var(--space-3);
+  }
+
+  .auth-status-card {
+    width: 100%;
+  }
+}
+
 .page-header {
   padding: var(--space-6) 0 var(--space-4);
   border-bottom: 1px solid var(--border-subtle);

@@ -7,10 +7,21 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import HTTPException
 
+from app.core.config import Settings
 from app.core.rate_limit import SlidingWindowRateLimiter
 from app.core.sanitize import compute_reading_metrics, sanitize_html, slugify
 from app.core.security import SupabaseJWTVerifier
 from tests.conftest import FakeJWKClient
+
+
+def test_cors_configuration_allows_the_configured_vercel_frontend():
+    origin = "https://frontend-seven-gamma-44.vercel.app"
+    settings = Settings(
+        FRONTEND_URL=origin,
+        CORS_ALLOWED_ORIGINS=f"{origin},https://draftly-2-0.vercel.app",
+    )
+
+    assert settings.cors_origins_list == [origin, "https://draftly-2-0.vercel.app"]
 
 
 def test_jwt_verifier_accepts_valid_es256_token(test_settings, ec_keypair, make_jwt):

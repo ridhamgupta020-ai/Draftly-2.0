@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { CONFIG } from "./config.js";
+import { fetchWithTimeout } from "./fetch.js";
 
 export const supabase = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_PUBLISHABLE_KEY, {
   auth: {
@@ -7,6 +8,9 @@ export const supabase = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_PUBLIS
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true,
+  },
+  global: {
+    fetch: fetchWithTimeout,
   },
 });
 
