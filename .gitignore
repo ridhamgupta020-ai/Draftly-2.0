@@ -25,6 +25,8 @@ coverage.xml
 # Build outputs
 dist/
 frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
 build/
 *.egg-info/
 

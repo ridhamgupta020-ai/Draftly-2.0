@@ -47,18 +47,17 @@ async function startGoogleOAuth(root, ctx, button) {
   button.disabled = true;
   root.innerHTML = loadingMarkup("Opening Google's secure sign-in page. This usually takes a few seconds.");
   try {
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
+        skipBrowserRedirect: true,
       },
     });
     if (error) throw error;
-    // Supabase redirects automatically in browsers. Keep a fallback for environments
-    // where the browser redirect is suppressed but the authorization URL is returned.
-    if (data?.url && window.location.pathname !== "/auth/callback") {
-      window.location.assign(data.url);
-    }
+    if (!data?.url) throw new Error("Google sign-in did not return an authorization link.");
+    window.location.assign(data.url);
   } catch (error) {
     renderAuthFailure(root, {
       message: error?.message || "Google sign-in is unavailable right now. Please try again.",
